@@ -7,41 +7,36 @@ import (
 )
 
 func buildDirectiveSandbox(sb *strings.Builder, values []string) error {
-	if len(values) == 0 {
-		sb.WriteString(Sandbox)
-
-		return nil
-	}
-
-	if len(values) > 1 {
-		return fmt.Errorf("too many values set for directive %s", Sandbox)
-	}
-
-	sandboxVal := values[0]
-
-	switch sandboxVal {
-	case "allow-downloads-without-user-activation":
-	case "allow-downloads":
-	case "allow-forms":
-	case "allow-modals":
-	case "allow-orientation-lock":
-	case "allow-pointer-lock":
-	case "allow-popups-to-escape-sandbox":
-	case "allow-popups":
-	case "allow-presentation":
-	case "allow-same-origin":
-	case "allow-scripts":
-	case "allow-storage-access-by-user-activation":
-	case "allow-top-navigation-by-user-activation":
-	case "allow-top-navigation-to-custom-protocols":
-	case "allow-top-navigation":
-	default:
-		return fmt.Errorf("unallowed value %s for directive %s", sandboxVal, Sandbox)
+	// The sandbox directive takes a space-separated list of sandbox
+	// tokens, so each value is validated and written in order.
+	for _, sandboxVal := range values {
+		switch sandboxVal {
+		case "allow-downloads-without-user-activation":
+		case "allow-downloads":
+		case "allow-forms":
+		case "allow-modals":
+		case "allow-orientation-lock":
+		case "allow-pointer-lock":
+		case "allow-popups-to-escape-sandbox":
+		case "allow-popups":
+		case "allow-presentation":
+		case "allow-same-origin":
+		case "allow-scripts":
+		case "allow-storage-access-by-user-activation":
+		case "allow-top-navigation-by-user-activation":
+		case "allow-top-navigation-to-custom-protocols":
+		case "allow-top-navigation":
+		default:
+			return fmt.Errorf("unallowed value %s for directive %s", sandboxVal, Sandbox)
+		}
 	}
 
 	sb.WriteString(Sandbox)
-	sb.WriteString(" ")
-	sb.WriteString(sandboxVal)
+
+	for _, sandboxVal := range values {
+		sb.WriteString(" ")
+		sb.WriteString(sandboxVal)
+	}
 
 	return nil
 }
