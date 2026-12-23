@@ -28,8 +28,13 @@ func TestBuildDirectiveSandbox(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:    "too many values",
-			values:  []string{"allow-forms", "allow-modals"},
+			name:   "multiple values",
+			values: []string{"allow-forms", "allow-modals"},
+			want:   "sandbox allow-forms allow-modals",
+		},
+		{
+			name:    "unallowed value among multiple values",
+			values:  []string{"allow-forms", "invalid-sandbox-value"},
 			wantErr: true,
 		},
 	}
