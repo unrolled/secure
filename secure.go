@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
 )
@@ -523,14 +524,20 @@ func (s *Secure) ModifyResponseHeaders(res *http.Response) error {
 		// Fix Location response header http to https:
 		// When SSL is enabled,
 		// And SSLHost is defined,
-		// And the response location header includes the SSLHost as the domain with a trailing slash,
-		// Or an exact match to the SSLHost.
+		// And the response location header points at the SSLHost.
+		// Parse the location instead of matching a "http://<host>/" prefix, so
+		// locations with only a query or fragment (no path) and hosts in a
+		// different case are upgraded too, while look-alike hosts such as
+		// "<host>.evil.com" or "<host>@evil.com" are not.
 		location := res.Header.Get("Location")
-		if s.isSSL(res.Request) &&
-			len(s.opt.SSLHost) > 0 &&
-			(strings.HasPrefix(location, fmt.Sprintf("http://%s/", s.opt.SSLHost)) || location == fmt.Sprintf("http://%s", s.opt.SSLHost)) {
-			location = strings.Replace(location, "http:", "https:", 1)
-			res.Header.Set("Location", location)
+		if s.isSSL(res.Request) && len(s.opt.SSLHost) > 0 {
+			if parsed, err := url.Parse(location); err == nil &&
+				strings.EqualFold(parsed.Scheme, "http") &&
+				strings.EqualFold(parsed.Host, s.opt.SSLHost) {
+				// Replace only the scheme, preserving the rest of the
+				// location exactly as the backend sent it.
+				res.Header.Set("Location", "https"+location[strings.Index(location, ":"):])
+			}
 		}
 
 		responseHeader := res.Request.Context().Value(s.ctxSecureHeaderKey)
