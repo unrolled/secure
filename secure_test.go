@@ -1455,6 +1455,37 @@ func TestModifyResponseHeadersWithSSLAndPathInLocationResponse(t *testing.T) {
 	expect(t, res.Header.Get("Location"), "https://secure.example.com/admin/login")
 }
 
+func TestModifyResponseHeadersWithSSLAndQueryOrFragmentInLocationResponse(t *testing.T) {
+	s := New(Options{
+		SSLRedirect:     true,
+		SSLHost:         "secure.example.com",
+		SSLProxyHeaders: map[string]string{"X-Forwarded-Proto": "https"},
+	})
+
+	for _, tc := range []struct {
+		location string
+		want     string
+	}{
+		{"http://secure.example.com?next=/admin", "https://secure.example.com?next=/admin"},
+		{"http://secure.example.com#section", "https://secure.example.com#section"},
+		{"http://SECURE.EXAMPLE.COM/login?next=/admin", "https://SECURE.EXAMPLE.COM/login?next=/admin"},
+		{"http://secure.example.com.evil.com/login", "http://secure.example.com.evil.com/login"},
+		{"http://secure.example.com@evil.com/login", "http://secure.example.com@evil.com/login"},
+	} {
+		req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, "/foo", nil)
+		req.Host = exampleHost
+		req.Header.Add("X-Forwarded-Proto", "https")
+
+		res := &http.Response{}
+		res.Header = http.Header{"Location": []string{tc.location}}
+		res.Request = req
+
+		err := s.ModifyResponseHeaders(res)
+		expect(t, err, nil)
+		expect(t, res.Header.Get("Location"), tc.want)
+	}
+}
+
 func TestCustomSecureContextKey(t *testing.T) {
 	s1 := New(Options{
 		BrowserXssFilter:      true,
